@@ -952,6 +952,20 @@ Topic 8</textarea>
   <div class="gameover-overlay" id="gameover-overlay">
     <div class="gameover-title">🏆 ALL TOPICS ASSIGNED! 🏆</div>
     <div class="assignments-list" id="assignments-list"></div>
+    <button id="play-again-btn" onclick="playAgain()" style="
+      font-family: 'Bangers', cursive;
+      font-size: 2rem;
+      letter-spacing: 3px;
+      padding: 14px 50px;
+      margin-top: 25px;
+      background: linear-gradient(135deg, var(--neon-yellow), var(--neon-orange));
+      color: #1a0033;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(255,230,0,0.5), 0 0 60px rgba(255,102,0,0.3);
+      transition: all 0.3s;
+    " onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">PLAY AGAIN!</button>
   </div>
 </div>
 
@@ -1321,28 +1335,42 @@ function buildPerimeterBoard() {
   const tileCount = 18;
   const tiles = [];
 
-  // Populate tile data
+  // Populate non-whammy tiles first
+  const nonWhammyTiles = [];
   gameState.topics.forEach((topic, i) => {
-    tiles.push({ type: 'topic', topicIdx: i, label: `Topic ${i + 1}` });
+    nonWhammyTiles.push({ type: 'topic', topicIdx: i, label: `Topic ${i + 1}` });
   });
 
-  for (let i = 0; i < gameState.whammyCount && tiles.length < tileCount; i++) {
-    tiles.push({ type: 'whammy', label: 'WHAMMY' });
-  }
-
-  while (tiles.length < tileCount) {
+  while (nonWhammyTiles.length < tileCount - gameState.whammyCount) {
     const ri = Math.floor(Math.random() * gameState.topics.length);
-    tiles.push({ type: 'topic', topicIdx: ri, label: `Topic ${ri + 1}` });
+    nonWhammyTiles.push({ type: 'topic', topicIdx: ri, label: `Topic ${ri + 1}` });
   }
 
-  // Shuffle
-  for (let i = tiles.length - 1; i > 0; i--) {
+  // Shuffle the non-whammy tiles
+  for (let i = nonWhammyTiles.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+    [nonWhammyTiles[i], nonWhammyTiles[j]] = [nonWhammyTiles[j], nonWhammyTiles[i]];
   }
 
-  // Trim to exactly tileCount
-  while (tiles.length > tileCount) tiles.pop();
+  // Evenly distribute whammys among the tiles
+  const whammyCount = Math.min(gameState.whammyCount, tileCount);
+  const spacing = Math.floor(tileCount / whammyCount);
+  const whammyPositions = new Set();
+  // Start at a random offset so they're not always in the same spots
+  const startOffset = Math.floor(Math.random() * spacing);
+  for (let i = 0; i < whammyCount; i++) {
+    whammyPositions.add((startOffset + i * spacing) % tileCount);
+  }
+
+  // Build final tile array with whammys placed at evenly spaced positions
+  let nonWhammyIdx = 0;
+  for (let i = 0; i < tileCount; i++) {
+    if (whammyPositions.has(i)) {
+      tiles.push({ type: 'whammy', label: 'WHAMMY' });
+    } else {
+      tiles.push(nonWhammyTiles[nonWhammyIdx++]);
+    }
+  }
 
   gameState.boardTiles = tiles;
 
@@ -1602,40 +1630,8 @@ function stopSpin() {
   document.getElementById('spacebar-hint').style.display = 'none';
   document.getElementById('spin-glow').classList.remove('active');
 
-  // Dramatic slow-down
-  let slowdowns = 0;
-  const maxSlowdowns = 10 + Math.floor(Math.random() * 6);
-  let currentSpeed = 80;
-  let idx = gameState.highlightIdx;
-
-  AudioEngine.drumRoll();
-
-  function slowTick() {
-    document.querySelectorAll('.board-tile').forEach(t => t.classList.remove('highlighted'));
-
-    let attempts = 0;
-    do {
-      idx = (idx + 1) % gameState.boardTiles.length;
-      attempts++;
-    } while (isTileDead(idx) && attempts < gameState.boardTiles.length);
-
-    const el = document.getElementById(`tile-${idx}`);
-    el.classList.add('highlighted');
-    gameState.highlightIdx = idx;
-    AudioEngine.tickSound();
-
-    slowdowns++;
-    if (slowdowns >= maxSlowdowns) {
-      // Final — big pause then resolve
-      setTimeout(() => resolveTile(idx), 600);
-      return;
-    }
-
-    currentSpeed += 30 + slowdowns * 20;
-    setTimeout(slowTick, currentSpeed);
-  }
-
-  setTimeout(slowTick, 150);
+  // Instant stop — resolve whatever tile is currently highlighted
+  resolveTile(gameState.highlightIdx);
 }
 
 function resolveTile(idx) {
@@ -1783,6 +1779,36 @@ function showGameOver() {
   document.getElementById('gameover-overlay').classList.add('active');
   launchConfetti();
   setTimeout(() => launchConfetti(), 1500);
+}
+
+
+function playAgain() {
+  // Reset all game state
+  gameState.groups = [];
+  gameState.topics = [];
+  gameState.boardTiles = [];
+  gameState.turnOrder = [];
+  gameState.currentTurnIdx = 0;
+  gameState.phase = 'idle';
+  gameState.highlightIdx = 0;
+  gameState.spinInterval = null;
+  gameState.assignments = [];
+  gameState.usedTopicIndices = new Set();
+  gameState.usedWhammyTiles = new Set();
+  gameState.tilePositions = [];
+
+  // Remove keydown listener (will be re-added on proceedToGame)
+  document.removeEventListener('keydown', handleKeyPress);
+
+  // Hide game screen and overlays
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('gameover-overlay').classList.remove('active');
+  document.getElementById('result-overlay').classList.remove('active');
+  document.getElementById('whammy-overlay').classList.remove('active');
+
+  // Show setup screen and restart intro music
+  document.getElementById('setup-screen').style.display = 'flex';
+  AudioEngine.startIntroMusic();
 }
 
 
