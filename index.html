@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Press Your Luck — Topic Assigner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Press+Start+2P&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --neon-yellow: #ffe600;
+    --neon-pink: #ff2d95;
+    --neon-blue: #00d4ff;
+    --neon-green: #39ff14;
+    --neon-orange: #ff6600;
+    --neon-purple: #b829ff;
+    --neon-red: #ff0040;
+    --board-bg: #1a0033;
+    --tile-border: #ffcc00;
+  }
+
+  body {
+    background: #0a0014;
+    color: #fff;
+    font-family: 'Bangers', cursive;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+
+  /* ========== SETUP SCREEN ========== */
+  #setup-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    background: radial-gradient(ellipse at center, #1a0040 0%, #0a0014 70%);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Animated background lights for setup */
+  .bg-light-show {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .bg-beam {
+    position: absolute;
+    width: 4px;
+    height: 150%;
+    top: -25%;
+    opacity: 0.12;
+    animation: beamSweep 4s ease-in-out infinite;
+    transform-origin: center center;
+  }
+
+  @keyframes beamSweep {
+    0% { transform: rotate(-30deg); opacity: 0.05; }
+    50% { transform: rotate(30deg); opacity: 0.15; }
+    100% { transform: rotate(-30deg); opacity: 0.05; }
+  }
+
+  .bg-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    animation: orbFloat 6s ease-in-out infinite;
+  }
+
+  @keyframes orbFloat {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(30px, -40px) scale(1.2); }
+    66% { transform: translate(-20px, 30px) scale(0.8); }
+  }
+
+  #setup-screen h1 {
+    font-family: 'Bangers', cursive;
+    font-size: 5rem;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 20px var(--neon-yellow), 0 0 40px var(--neon-orange), 0 0 80px var(--neon-pink), 0 0 120px var(--neon-red);
+    margin-bottom: 5px;
+    letter-spacing: 6px;
+    animation: titleMegaPulse 1.5s ease-in-out infinite;
+    position: relative;
+    z-index: 2;
+  }
+
+  @keyframes titleMegaPulse {
+    0%, 100% { text-shadow: 0 0 20px var(--neon-yellow), 0 0 40px var(--neon-orange), 0 0 80px var(--neon-pink); transform: scale(1); }
+    50% { text-shadow: 0 0 40px var(--neon-yellow), 0 0 80px var(--neon-orange), 0 0 160px var(--neon-pink), 0 0 200px var(--neon-red); transform: scale(1.03); }
+  }
+
+  #setup-screen h2 {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.9rem;
+    color: var(--neon-blue);
+    margin-bottom: 30px;
+    text-shadow: 0 0 15px var(--neon-blue);
+    position: relative;
+    z-index: 2;
+    animation: subtitleGlow 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes subtitleGlow {
+    0% { color: var(--neon-blue); text-shadow: 0 0 15px var(--neon-blue); }
+    100% { color: var(--neon-green); text-shadow: 0 0 15px var(--neon-green); }
+  }
+
+  .setup-container {
+    display: flex;
+    gap: 40px;
+    width: 90%;
+    max-width: 900px;
+    margin-bottom: 25px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .setup-panel {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 20px;
+    backdrop-filter: blur(10px);
+  }
+
+  .setup-panel h3 {
+    font-family: 'Bangers', cursive;
+    font-size: 1.6rem;
+    color: var(--neon-green);
+    text-shadow: 0 0 10px var(--neon-green);
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  .setup-panel textarea {
+    width: 100%;
+    height: 170px;
+    background: rgba(0,0,0,0.6);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.6rem;
+    padding: 12px;
+    resize: none;
+    line-height: 2.2;
+  }
+
+  .setup-panel textarea:focus {
+    outline: none;
+    border-color: var(--neon-blue);
+    box-shadow: 0 0 20px rgba(0,212,255,0.4);
+  }
+
+  .setup-panel p {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.5rem;
+    color: rgba(255,255,255,0.4);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  .whammy-setting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 20px;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.65rem;
+    color: var(--neon-pink);
+    text-shadow: 0 0 8px var(--neon-pink);
+    position: relative;
+    z-index: 2;
+  }
+
+  .whammy-setting input {
+    width: 55px;
+    background: rgba(0,0,0,0.6);
+    border: 2px solid var(--neon-pink);
+    border-radius: 8px;
+    color: #fff;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.75rem;
+    padding: 6px 10px;
+    text-align: center;
+  }
+
+  #start-btn {
+    font-family: 'Bangers', cursive;
+    font-size: 2.5rem;
+    letter-spacing: 4px;
+    padding: 16px 70px;
+    background: linear-gradient(135deg, var(--neon-yellow), var(--neon-orange));
+    color: #1a0033;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 0 40px rgba(255,230,0,0.6), 0 0 80px rgba(255,102,0,0.4);
+    transition: all 0.3s;
+    position: relative;
+    z-index: 2;
+    animation: btnPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes btnPulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(255,230,0,0.6), 0 0 80px rgba(255,102,0,0.4); }
+    50% { box-shadow: 0 0 60px rgba(255,230,0,0.9), 0 0 120px rgba(255,102,0,0.6), 0 0 160px rgba(255,45,149,0.3); }
+  }
+
+  #start-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 60px rgba(255,230,0,1), 0 0 120px rgba(255,102,0,0.7);
+  }
+
+  .volume-control {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    z-index: 3;
+    cursor: pointer;
+    font-size: 1.8rem;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+  .volume-control:hover { opacity: 1; }
+
+  /* ========== ORDER REVEAL SCREEN ========== */
+  #order-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    background: radial-gradient(ellipse at center, #1a0040 0%, #0a0014 70%);
+  }
+
+  #order-screen h2 {
+    font-family: 'Bangers', cursive;
+    font-size: 3rem;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 20px var(--neon-yellow), 0 0 40px var(--neon-orange);
+    margin-bottom: 30px;
+  }
+
+  .order-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; }
+
+  .order-item {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 1rem;
+    padding: 12px 40px;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid var(--neon-blue);
+    border-radius: 12px;
+    text-align: center;
+    opacity: 0;
+    transform: translateX(-80px) scale(0.5);
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    text-shadow: 0 0 8px var(--neon-blue);
+  }
+
+  .order-item.revealed {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+
+  #proceed-btn {
+    font-family: 'Bangers', cursive;
+    font-size: 1.8rem;
+    letter-spacing: 3px;
+    padding: 12px 50px;
+    background: linear-gradient(135deg, var(--neon-green), var(--neon-blue));
+    color: #1a0033;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    opacity: 0;
+    transition: all 0.5s;
+    box-shadow: 0 0 30px rgba(57,255,20,0.4);
+  }
+
+  #proceed-btn.visible { opacity: 1; }
+  #proceed-btn:hover { transform: scale(1.08); box-shadow: 0 0 50px rgba(57,255,20,0.7); }
+
+  /* ========== GAME SCREEN ========== */
+  #game-screen {
+    display: none;
+    height: 100vh;
+    width: 100vw;
+    background: var(--board-bg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Gold border frame like the show */
+  .board-frame {
+    position: absolute;
+    inset: 0;
+    border: 12px solid;
+    border-image: linear-gradient(135deg, #ffd700, #ff8c00, #ffd700, #ffaa00, #ffd700) 1;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Chase lights in the gold border */
+  .chase-lights {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .chase-light {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--neon-yellow);
+    box-shadow: 0 0 6px var(--neon-yellow);
+    opacity: 0.2;
+    transition: opacity 0.1s, box-shadow 0.1s;
+  }
+
+  .chase-light.on {
+    opacity: 1;
+    box-shadow: 0 0 10px var(--neon-yellow), 0 0 25px var(--neon-orange), 0 0 40px var(--neon-yellow);
+  }
+
+  /* Perimeter tile layout */
+  .perimeter-board {
+    position: absolute;
+    inset: 14px;
+    z-index: 5;
+  }
+
+  .board-tile {
+    position: absolute;
+    background: linear-gradient(145deg, #2a0050, #15002a);
+    border: 3px solid var(--tile-border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bangers', cursive;
+    font-size: 1.1rem;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 8px var(--neon-yellow);
+    overflow: hidden;
+    transition: all 0.1s;
+  }
+
+  .board-tile::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(145deg, rgba(255,255,255,0.08), transparent);
+    border-radius: 6px;
+  }
+
+  .board-tile.highlighted {
+    border-color: #fff;
+    box-shadow: 0 0 40px var(--neon-yellow), 0 0 80px var(--neon-orange), inset 0 0 40px rgba(255,230,0,0.4);
+    transform: scale(1.08);
+    z-index: 20;
+  }
+
+  .board-tile.whammy-tile {
+    color: var(--neon-pink);
+    text-shadow: 0 0 10px var(--neon-pink);
+    background: linear-gradient(145deg, #3a0020, #200010);
+  }
+
+  .board-tile.whammy-tile.highlighted {
+    box-shadow: 0 0 40px var(--neon-pink), 0 0 80px var(--neon-pink), inset 0 0 40px rgba(255,45,149,0.4);
+  }
+
+  .board-tile.used {
+    opacity: 0.15;
+    border-color: #333;
+    filter: grayscale(1);
+  }
+
+  .tile-label {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 3px;
+    line-height: 1.2;
+  }
+
+  .whammy-icon { font-size: 1.8rem; }
+
+  /* Big center camera — like the show! */
+  .camera-container {
+    position: absolute;
+    z-index: 6;
+    border: 6px solid;
+    border-image: linear-gradient(135deg, #ffd700, #ff6600, #ffd700) 1;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(255,215,0,0.5), 0 0 80px rgba(255,102,0,0.3), inset 0 0 60px rgba(0,0,0,0.5);
+    background: #000;
+  }
+
+  .camera-container video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+
+  .camera-label {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.55rem;
+    color: #ff0000;
+    text-shadow: 0 0 8px #ff0000;
+    animation: liveBlink 1s ease-in-out infinite;
+    background: rgba(0,0,0,0.5);
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  @keyframes liveBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .camera-no-feed {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.3);
+    background: linear-gradient(135deg, #0a0020, #050010);
+  }
+
+  /* Top bar */
+  .top-bar {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    z-index: 30;
+    background: rgba(0,0,0,0.7);
+    padding: 6px 25px;
+    border-radius: 30px;
+    border: 2px solid rgba(255,215,0,0.3);
+  }
+
+  .game-title {
+    font-family: 'Bangers', cursive;
+    font-size: 1.4rem;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 10px var(--neon-yellow);
+    letter-spacing: 2px;
+  }
+
+  .title-divider {
+    width: 2px;
+    height: 20px;
+    background: rgba(255,215,0,0.4);
+  }
+
+  .current-group {
+    font-family: 'Bangers', cursive;
+    font-size: 1.6rem;
+    color: var(--neon-green);
+    text-shadow: 0 0 15px var(--neon-green);
+  }
+
+  .spacebar-hint {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.5rem;
+    color: var(--neon-blue);
+    text-shadow: 0 0 8px var(--neon-blue);
+    animation: hintBlink 0.8s ease-in-out infinite;
+  }
+
+  @keyframes hintBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  /* Bottom bar */
+  .bottom-bar {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    z-index: 30;
+    background: rgba(0,0,0,0.7);
+    padding: 6px 20px;
+    border-radius: 30px;
+    border: 2px solid rgba(255,215,0,0.3);
+  }
+
+  .group-chip {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.5rem;
+    padding: 5px 12px;
+    border-radius: 15px;
+    background: rgba(255,255,255,0.06);
+    border: 2px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.4);
+    transition: all 0.3s;
+  }
+
+  .group-chip.active {
+    border-color: var(--neon-green);
+    color: var(--neon-green);
+    background: rgba(57,255,20,0.1);
+    box-shadow: 0 0 15px rgba(57,255,20,0.4);
+    animation: chipPulse 1s ease-in-out infinite;
+  }
+
+  @keyframes chipPulse {
+    0%, 100% { box-shadow: 0 0 15px rgba(57,255,20,0.4); }
+    50% { box-shadow: 0 0 25px rgba(57,255,20,0.7); }
+  }
+
+  .group-chip.done {
+    border-color: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.2);
+    text-decoration: line-through;
+  }
+
+  /* ========== OVERLAYS ========== */
+
+  /* Result overlay */
+  .result-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 100;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .result-overlay.active { display: flex; }
+
+  .result-title {
+    font-family: 'Bangers', cursive;
+    font-size: 2.5rem;
+    color: var(--neon-green);
+    text-shadow: 0 0 20px var(--neon-green), 0 0 40px var(--neon-green);
+    margin-bottom: 10px;
+    animation: resultTitlePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes resultTitlePop {
+    0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+
+  .result-group {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 1rem;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 10px var(--neon-yellow);
+    margin-bottom: 25px;
+  }
+
+  .result-topic {
+    font-family: 'Bangers', cursive;
+    font-size: 4rem;
+    color: #fff;
+    text-shadow: 0 0 25px var(--neon-blue), 0 0 50px var(--neon-purple), 0 0 100px var(--neon-blue);
+    text-align: center;
+    padding: 0 40px;
+    max-width: 80%;
+    animation: topicRevealZoom 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes topicRevealZoom {
+    0% { transform: scale(0) rotate(15deg); opacity: 0; filter: blur(20px); }
+    50% { transform: scale(1.3) rotate(-3deg); filter: blur(0); }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+
+  .result-continue {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.55rem;
+    color: rgba(255,255,255,0.35);
+    margin-top: 35px;
+    animation: hintBlink 1s ease-in-out infinite;
+  }
+
+  /* Spotlight rays behind the result */
+  .spotlight-rays {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    animation: spotlightSpin 10s linear infinite;
+  }
+
+  @keyframes spotlightSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  .spotlight-ray {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 300px;
+    height: 4px;
+    transform-origin: 0 0;
+    background: linear-gradient(90deg, rgba(255,230,0,0.3), transparent);
+    border-radius: 2px;
+  }
+
+  /* ========== WHAMMY OVERLAY — MEGA DRAMATIC ========== */
+  .whammy-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .whammy-overlay.active { display: flex; }
+
+  .whammy-bg {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    animation: whammyBgFlash 0.15s ease-in-out infinite;
+  }
+
+  @keyframes whammyBgFlash {
+    0% { background: #1a0000; }
+    25% { background: #300000; }
+    50% { background: #0a0000; }
+    75% { background: #200005; }
+    100% { background: #1a0000; }
+  }
+
+  .whammy-character {
+    position: relative;
+    z-index: 2;
+    font-size: 12rem;
+    animation: whammyMegaBounce 0.3s ease-in-out infinite;
+    filter: drop-shadow(0 0 40px var(--neon-pink)) drop-shadow(0 0 80px var(--neon-red));
+  }
+
+  @keyframes whammyMegaBounce {
+    0% { transform: translateY(0) rotate(-15deg) scale(1); }
+    25% { transform: translateY(-50px) rotate(10deg) scale(1.2); }
+    50% { transform: translateY(-20px) rotate(-8deg) scale(0.9); }
+    75% { transform: translateY(-40px) rotate(12deg) scale(1.15); }
+    100% { transform: translateY(0) rotate(-15deg) scale(1); }
+  }
+
+  .whammy-text {
+    position: relative;
+    z-index: 2;
+    font-family: 'Bangers', cursive;
+    font-size: 7rem;
+    color: var(--neon-pink);
+    text-shadow: 0 0 30px var(--neon-pink), 0 0 60px var(--neon-pink), 0 0 100px var(--neon-red), 0 0 150px var(--neon-red);
+    animation: whammyTextShake 0.08s ease-in-out infinite;
+    letter-spacing: 8px;
+    margin-top: -10px;
+  }
+
+  @keyframes whammyTextShake {
+    0% { transform: translate(0, 0) skewX(0deg); }
+    20% { transform: translate(-8px, 3px) skewX(-2deg); }
+    40% { transform: translate(6px, -4px) skewX(1deg); }
+    60% { transform: translate(-4px, 2px) skewX(-1deg); }
+    80% { transform: translate(7px, -2px) skewX(2deg); }
+    100% { transform: translate(0, 0) skewX(0deg); }
+  }
+
+  .whammy-subtext {
+    position: relative;
+    z-index: 2;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.8rem;
+    color: var(--neon-yellow);
+    margin-top: 25px;
+    text-shadow: 0 0 10px var(--neon-yellow);
+    animation: whammySubPulse 0.5s ease-in-out infinite;
+  }
+
+  @keyframes whammySubPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  .whammy-continue {
+    position: relative;
+    z-index: 2;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.55rem;
+    color: rgba(255,255,255,0.35);
+    margin-top: 30px;
+    animation: hintBlink 1s ease-in-out infinite;
+  }
+
+  /* Whammy lightning bolts */
+  .whammy-bolt {
+    position: absolute;
+    z-index: 1;
+    font-size: 5rem;
+    opacity: 0;
+    animation: boltFlash 0.4s ease infinite;
+    filter: drop-shadow(0 0 20px var(--neon-pink));
+  }
+
+  @keyframes boltFlash {
+    0%, 80%, 100% { opacity: 0; transform: scale(0.5); }
+    10%, 30% { opacity: 1; transform: scale(1.2); }
+  }
+
+  /* Screen shake for whammy */
+  .screen-shake {
+    animation: screenShake 0.1s ease-in-out infinite;
+  }
+
+  @keyframes screenShake {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-5px, 3px); }
+    50% { transform: translate(4px, -4px); }
+    75% { transform: translate(-3px, -2px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  /* Game over overlay */
+  .gameover-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, #1a0040, #0a0014);
+    z-index: 100;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gameover-overlay.active { display: flex; }
+
+  .gameover-title {
+    font-family: 'Bangers', cursive;
+    font-size: 3.5rem;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 30px var(--neon-yellow), 0 0 60px var(--neon-orange);
+    margin-bottom: 25px;
+  }
+
+  .assignments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 0 20px;
+  }
+
+  .assignment-item {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.65rem;
+    padding: 10px 25px;
+    background: rgba(255,255,255,0.06);
+    border: 2px solid var(--neon-blue);
+    border-radius: 10px;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  .a-group { color: var(--neon-green); text-shadow: 0 0 6px var(--neon-green); }
+  .a-arrow { color: var(--neon-yellow); margin: 0 10px; }
+  .a-topic { color: var(--neon-blue); text-shadow: 0 0 6px var(--neon-blue); }
+
+  /* Confetti */
+  #confetti-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 200;
+  }
+
+  /* Strobe */
+  .strobe {
+    position: fixed;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    transition: opacity 0.04s;
+  }
+
+  .strobe.flash { opacity: 0.35; }
+
+  /* Scanlines */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 6px);
+    pointer-events: none;
+    z-index: 35;
+  }
+
+  /* Spinning highlight during spin */
+  .spin-glow {
+    position: fixed;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,230,0,0.15), transparent 70%);
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .spin-glow.active {
+    opacity: 1;
+    animation: glowMove 2s ease-in-out infinite;
+  }
+
+  @keyframes glowMove {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.3); }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="bg-light-show" id="bg-light-show"></div>
+  <div class="volume-control" id="volume-toggle" onclick="toggleIntroMusic()">🔊</div>
+
+  <h1>PRESS YOUR LUCK</h1>
+  <h2>Topic Assigner</h2>
+
+  <div class="setup-container">
+    <div class="setup-panel">
+      <h3>👥 Group Names</h3>
+      <textarea id="groups-input" placeholder="Enter each group name on a new line...&#10;&#10;Example:&#10;Team Alpha&#10;Team Bravo&#10;Team Charlie"></textarea>
+      <p>One group per line</p>
+    </div>
+    <div class="setup-panel">
+      <h3>📋 Topics</h3>
+      <textarea id="topics-input" placeholder="Enter each topic on a new line...&#10;&#10;Example:&#10;Topic 1&#10;Topic 2&#10;Topic 3">Topic 1
+Topic 2
+Topic 3
+Topic 4
+Topic 5
+Topic 6
+Topic 7
+Topic 8</textarea>
+      <p>One topic per line</p>
+    </div>
+  </div>
+
+  <div class="whammy-setting">
+    <span>👾 WHAMMYS ON BOARD:</span>
+    <input type="number" id="whammy-count" value="4" min="1" max="8">
+  </div>
+
+  <button id="start-btn" onclick="startGame()">BIG BUCKS, NO WHAMMYS!</button>
+</div>
+
+<!-- ORDER REVEAL -->
+<div id="order-screen">
+  <h2>⚡ THE ORDER HAS BEEN DECIDED! ⚡</h2>
+  <div class="order-list" id="order-list"></div>
+  <button id="proceed-btn" onclick="proceedToGame()">START THE GAME!</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen">
+  <div class="board-frame"></div>
+  <div class="chase-lights" id="chase-lights"></div>
+  <div class="scanlines"></div>
+  <div class="strobe" id="strobe"></div>
+  <div class="spin-glow" id="spin-glow"></div>
+
+  <div class="top-bar">
+    <div class="game-title">PRESS YOUR LUCK</div>
+    <div class="title-divider"></div>
+    <div class="current-group" id="current-group-label">---</div>
+    <div class="title-divider"></div>
+    <div class="spacebar-hint" id="spacebar-hint">PRESS SPACEBAR TO SPIN!</div>
+  </div>
+
+  <div class="perimeter-board" id="perimeter-board"></div>
+
+  <div class="camera-container" id="camera-container">
+    <video id="camera-feed" autoplay muted playsinline></video>
+    <div class="camera-label">● LIVE</div>
+  </div>
+
+  <div class="bottom-bar" id="bottom-bar"></div>
+
+  <!-- Result overlay -->
+  <div class="result-overlay" id="result-overlay">
+    <div class="spotlight-rays" id="spotlight-rays"></div>
+    <div class="result-title">🎉 YOUR TOPIC IS... 🎉</div>
+    <div class="result-group" id="result-group-name"></div>
+    <div class="result-topic" id="result-topic-name"></div>
+    <div class="result-continue">PRESS SPACEBAR TO CONTINUE</div>
+  </div>
+
+  <!-- WHAMMY overlay — MEGA DRAMATIC -->
+  <div class="whammy-overlay" id="whammy-overlay">
+    <div class="whammy-bg"></div>
+    <div class="whammy-bolt" style="top:10%;left:10%">⚡</div>
+    <div class="whammy-bolt" style="top:15%;right:12%;animation-delay:0.1s">⚡</div>
+    <div class="whammy-bolt" style="bottom:20%;left:8%;animation-delay:0.2s">⚡</div>
+    <div class="whammy-bolt" style="bottom:15%;right:10%;animation-delay:0.15s">⚡</div>
+    <div class="whammy-bolt" style="top:40%;left:5%;animation-delay:0.25s">⚡</div>
+    <div class="whammy-bolt" style="top:35%;right:5%;animation-delay:0.05s">⚡</div>
+    <div class="whammy-character">👾</div>
+    <div class="whammy-text">WHAMMY!!!</div>
+    <div class="whammy-subtext" id="whammy-subtext">Back to the end of the line!</div>
+    <div class="whammy-continue">PRESS SPACEBAR TO CONTINUE</div>
+  </div>
+
+  <!-- Game over -->
+  <div class="gameover-overlay" id="gameover-overlay">
+    <div class="gameover-title">🏆 ALL TOPICS ASSIGNED! 🏆</div>
+    <div class="assignments-list" id="assignments-list"></div>
+  </div>
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+// ========== AUDIO ENGINE ==========
+const AudioEngine = (() => {
+  let ctx;
+  let introOsc = null;
+  let introGain = null;
+  let introPlaying = false;
+  let muted = false;
+
+  function getCtx() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function playTone(freq, duration, type = 'square', vol = 0.12) {
+    if (muted) return;
+    const c = getCtx();
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+    osc.connect(gain).connect(c.destination);
+    osc.start();
+    osc.stop(c.currentTime + duration);
+  }
+
+  function playChord(freqs, duration, type = 'triangle', vol = 0.06) {
+    freqs.forEach(f => playTone(f, duration, type, vol));
+  }
+
+  // Intro screen music — upbeat game show loop
+  function startIntroMusic() {
+    if (introPlaying) return;
+    const c = getCtx();
+    introPlaying = true;
+
+    // Bass line
+    const bassNotes = [130, 164, 146, 174, 130, 164, 146, 196];
+    // Melody
+    const melodyNotes = [523, 659, 784, 659, 698, 784, 880, 784];
+    const chordSets = [
+      [261, 329, 392], [329, 415, 493], [293, 369, 440], [349, 440, 523],
+      [261, 329, 392], [329, 415, 493], [293, 369, 440], [392, 493, 587]
+    ];
+
+    let beat = 0;
+    const bpm = 140;
+    const beatMs = 60000 / bpm;
+
+    function playBeat() {
+      if (!introPlaying || muted) {
+        if (!introPlaying) return;
+        setTimeout(playBeat, beatMs);
+        return;
+      }
+      const idx = beat % bassNotes.length;
+
+      // Bass
+      playTone(bassNotes[idx], beatMs / 1000 * 0.8, 'triangle', 0.07);
+
+      // Chord on beats 0, 2, 4, 6
+      if (beat % 2 === 0) {
+        playChord(chordSets[idx], beatMs / 1000 * 1.5, 'triangle', 0.03);
+      }
+
+      // Melody
+      if (beat % 1 === 0) {
+        playTone(melodyNotes[idx], beatMs / 1000 * 0.6, 'square', 0.04);
+      }
+
+      // Hi-hat
+      playTone(8000 + Math.random() * 4000, 0.03, 'square', 0.02);
+
+      // Snare on 2 and 6
+      if (idx === 2 || idx === 6) {
+        playTone(200, 0.08, 'sawtooth', 0.06);
+        playTone(4000, 0.05, 'square', 0.03);
+      }
+
+      beat++;
+      setTimeout(playBeat, beatMs);
+    }
+
+    playBeat();
+  }
+
+  function stopIntroMusic() {
+    introPlaying = false;
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    return muted;
+  }
+
+  function tickSound() {
+    playTone(700 + Math.random() * 800, 0.05, 'square', 0.07);
+  }
+
+  function whammySound() {
+    // DRAMATIC whammy!
+    // Impact hit
+    playTone(80, 0.5, 'sawtooth', 0.2);
+    playTone(60, 0.6, 'square', 0.15);
+
+    // Descending doom
+    for (let i = 0; i < 12; i++) {
+      setTimeout(() => {
+        playTone(800 - i * 60, 0.12, 'sawtooth', 0.12);
+        playTone(400 - i * 30, 0.12, 'square', 0.06);
+      }, i * 80);
+    }
+
+    // Buzzer
+    setTimeout(() => {
+      playTone(100, 0.8, 'sawtooth', 0.15);
+      playTone(98, 0.8, 'sawtooth', 0.15); // slight detune for nasty buzz
+    }, 400);
+
+    // Sad trombone
+    setTimeout(() => {
+      playTone(350, 0.4, 'triangle', 0.1);
+      setTimeout(() => playTone(330, 0.4, 'triangle', 0.1), 400);
+      setTimeout(() => playTone(310, 0.4, 'triangle', 0.1), 800);
+      setTimeout(() => playTone(180, 1.2, 'triangle', 0.12), 1200);
+    }, 1200);
+
+    // Evil laugh-like descending
+    setTimeout(() => {
+      [600, 500, 580, 480, 560, 460, 300].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.1, 'square', 0.05), i * 70);
+      });
+    }, 2400);
+  }
+
+  function revealSound() {
+    // Dramatic reveal with building chord
+    const notes = [392, 493, 587, 698, 784, 1047];
+    notes.forEach((f, i) => {
+      setTimeout(() => {
+        playTone(f, 0.5, 'triangle', 0.08);
+        if (i > 2) playTone(f / 2, 0.5, 'triangle', 0.05);
+      }, i * 100);
+    });
+    // Sparkle
+    setTimeout(() => {
+      for (let i = 0; i < 8; i++) {
+        setTimeout(() => playTone(2000 + Math.random() * 3000, 0.1, 'sine', 0.04), i * 60);
+      }
+    }, 600);
+  }
+
+  function fanfareSound() {
+    const melody = [523, 523, 659, 784, 659, 784, 1047, 1047];
+    const bass =   [261, 261, 329, 392, 329, 392, 523,  523];
+    let t = 0;
+    melody.forEach((f, i) => {
+      setTimeout(() => {
+        playTone(f, 0.25, 'triangle', 0.08);
+        playTone(bass[i], 0.25, 'triangle', 0.06);
+        if (i >= 6) playTone(f * 1.5, 0.3, 'sine', 0.04);
+      }, t);
+      t += 180;
+    });
+  }
+
+  function drumRoll() {
+    let count = 0;
+    const interval = setInterval(() => {
+      playTone(150 + Math.random() * 50, 0.04, 'sawtooth', 0.06);
+      playTone(5000 + Math.random() * 3000, 0.02, 'square', 0.02);
+      count++;
+      if (count > 40) clearInterval(interval);
+    }, 30);
+  }
+
+  function spinMusic() {
+    let beat = 0;
+    const interval = setInterval(() => {
+      if (!window.gameState || window.gameState.phase !== 'spinning') {
+        clearInterval(interval);
+        return;
+      }
+      const bassNote = [130, 146, 164, 174][beat % 4];
+      playTone(bassNote, 0.12, 'triangle', 0.05);
+
+      if (beat % 2 === 0) {
+        playTone(8000, 0.02, 'square', 0.02);
+      }
+      if (beat % 4 === 0) {
+        playTone(200, 0.06, 'sawtooth', 0.04);
+      }
+
+      beat++;
+    }, 120);
+    return interval;
+  }
+
+  function orderRevealSound(idx) {
+    playTone(400 + idx * 80, 0.25, 'triangle', 0.1);
+    playTone(600 + idx * 80, 0.15, 'sine', 0.06);
+  }
+
+  return {
+    tickSound, whammySound, revealSound, fanfareSound, drumRoll,
+    spinMusic, orderRevealSound, startIntroMusic, stopIntroMusic, toggleMute, getCtx
+  };
+})();
+
+// ========== INTRO MUSIC & LIGHTS ==========
+let introMusicStarted = false;
+
+function initIntroScreen() {
+  // Background beams
+  const show = document.getElementById('bg-light-show');
+  const colors = ['#ffe600', '#ff2d95', '#00d4ff', '#39ff14', '#ff6600', '#b829ff'];
+
+  for (let i = 0; i < 12; i++) {
+    const beam = document.createElement('div');
+    beam.className = 'bg-beam';
+    beam.style.left = (Math.random() * 100) + '%';
+    beam.style.background = `linear-gradient(0deg, transparent, ${colors[i % colors.length]}, transparent)`;
+    beam.style.animationDelay = (Math.random() * 4) + 's';
+    beam.style.animationDuration = (3 + Math.random() * 4) + 's';
+    show.appendChild(beam);
+  }
+
+  for (let i = 0; i < 5; i++) {
+    const orb = document.createElement('div');
+    orb.className = 'bg-orb';
+    orb.style.width = (100 + Math.random() * 200) + 'px';
+    orb.style.height = orb.style.width;
+    orb.style.left = (Math.random() * 80) + '%';
+    orb.style.top = (Math.random() * 80) + '%';
+    orb.style.background = colors[i % colors.length];
+    orb.style.opacity = '0.08';
+    orb.style.animationDelay = (Math.random() * 6) + 's';
+    orb.style.animationDuration = (5 + Math.random() * 5) + 's';
+    show.appendChild(orb);
+  }
+
+  // Start music on first interaction
+  document.addEventListener('click', () => {
+    if (!introMusicStarted) {
+      introMusicStarted = true;
+      AudioEngine.startIntroMusic();
+    }
+  }, { once: true });
+
+  document.addEventListener('keydown', () => {
+    if (!introMusicStarted) {
+      introMusicStarted = true;
+      AudioEngine.startIntroMusic();
+    }
+  }, { once: true });
+}
+
+function toggleIntroMusic() {
+  const wasMuted = AudioEngine.toggleMute();
+  document.getElementById('volume-toggle').textContent = wasMuted ? '🔇' : '🔊';
+}
+
+initIntroScreen();
+
+
+// ========== GAME STATE ==========
+window.gameState = {
+  groups: [],
+  topics: [],
+  whammyCount: 4,
+  boardTiles: [],
+  turnOrder: [],
+  currentTurnIdx: 0,
+  phase: 'idle',
+  highlightIdx: 0,
+  spinInterval: null,
+  assignments: [],
+  usedTopicIndices: new Set(),
+  usedWhammyTiles: new Set(),
+  tilePositions: [],
+};
+
+
+// ========== SETUP ==========
+function startGame() {
+  if (!introMusicStarted) {
+    introMusicStarted = true;
+    AudioEngine.startIntroMusic();
+  }
+
+  const groupsText = document.getElementById('groups-input').value.trim();
+  const topicsText = document.getElementById('topics-input').value.trim();
+  const whammyCount = parseInt(document.getElementById('whammy-count').value) || 4;
+
+  const groups = groupsText.split('\n').map(g => g.trim()).filter(g => g);
+  const topics = topicsText.split('\n').map(t => t.trim()).filter(t => t);
+
+  if (groups.length < 2) { alert('Please enter at least 2 group names!'); return; }
+  if (topics.length < groups.length) { alert('You need at least as many topics as groups!'); return; }
+
+  gameState.groups = groups;
+  gameState.topics = topics;
+  gameState.whammyCount = Math.min(whammyCount, 8);
+  gameState.turnOrder = [...groups].sort(() => Math.random() - 0.5);
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('order-screen').style.display = 'flex';
+  revealOrder();
+}
+
+function revealOrder() {
+  AudioEngine.stopIntroMusic();
+  AudioEngine.drumRoll();
+
+  const list = document.getElementById('order-list');
+  list.innerHTML = '';
+
+  gameState.turnOrder.forEach((g, i) => {
+    const div = document.createElement('div');
+    div.className = 'order-item';
+    div.textContent = `#${i + 1}  —  ${g}`;
+    list.appendChild(div);
+
+    setTimeout(() => {
+      div.classList.add('revealed');
+      AudioEngine.orderRevealSound(i);
+    }, 800 + i * 600);
+  });
+
+  setTimeout(() => {
+    document.getElementById('proceed-btn').classList.add('visible');
+    AudioEngine.fanfareSound();
+  }, 800 + gameState.turnOrder.length * 600 + 400);
+}
+
+function proceedToGame() {
+  document.getElementById('order-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+
+  buildPerimeterBoard();
+  buildChaseLights();
+  buildBottomBar();
+  buildSpotlightRays();
+  startCamera();
+  startChaseLights();
+  positionCamera();
+  updateCurrentGroup();
+  document.addEventListener('keydown', handleKeyPress);
+}
+
+
+// ========== PERIMETER BOARD ==========
+function buildPerimeterBoard() {
+  const board = document.getElementById('perimeter-board');
+  board.innerHTML = '';
+
+  // Build 18 tile positions around the perimeter
+  // Top row: 6 tiles, Right column: 3, Bottom row: 6, Left column: 3
+  const tileCount = 18;
+  const tiles = [];
+
+  // Populate tile data
+  gameState.topics.forEach((topic, i) => {
+    tiles.push({ type: 'topic', topicIdx: i, label: `Topic ${i + 1}` });
+  });
+
+  for (let i = 0; i < gameState.whammyCount && tiles.length < tileCount; i++) {
+    tiles.push({ type: 'whammy', label: 'WHAMMY' });
+  }
+
+  while (tiles.length < tileCount) {
+    const ri = Math.floor(Math.random() * gameState.topics.length);
+    tiles.push({ type: 'topic', topicIdx: ri, label: `Topic ${ri + 1}` });
+  }
+
+  // Shuffle
+  for (let i = tiles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+  }
+
+  // Trim to exactly tileCount
+  while (tiles.length > tileCount) tiles.pop();
+
+  gameState.boardTiles = tiles;
+
+  // Calculate positions
+  const margin = 4;
+  const bw = board.offsetWidth || window.innerWidth - 28;
+  const bh = board.offsetHeight || window.innerHeight - 28;
+
+  // Tile sizes
+  const topCount = 6, rightCount = 3, bottomCount = 6, leftCount = 3;
+  const tileH = Math.floor((bh - margin * 2) / (2 + rightCount));
+  const tileW = Math.floor((bw - margin * 2) / topCount);
+  const sideTileH = Math.floor((bh - tileH * 2 - margin * 4) / rightCount);
+
+  const positions = [];
+
+  // Top row (left to right)
+  for (let i = 0; i < topCount; i++) {
+    positions.push({ left: margin + i * tileW, top: margin, width: tileW - 4, height: tileH - 4 });
+  }
+  // Right column (top to bottom)
+  for (let i = 0; i < rightCount; i++) {
+    positions.push({ left: bw - tileW - margin + 4, top: tileH + margin + i * sideTileH, width: tileW - 4, height: sideTileH - 4 });
+  }
+  // Bottom row (right to left)
+  for (let i = topCount - 1; i >= 0; i--) {
+    positions.push({ left: margin + i * tileW, top: bh - tileH - margin, width: tileW - 4, height: tileH - 4 });
+  }
+  // Left column (bottom to top)
+  for (let i = leftCount - 1; i >= 0; i--) {
+    positions.push({ left: margin, top: tileH + margin + i * sideTileH, width: tileW - 4, height: sideTileH - 4 });
+  }
+
+  gameState.tilePositions = positions;
+
+  tiles.forEach((tile, i) => {
+    if (i >= positions.length) return;
+    const pos = positions[i];
+    const div = document.createElement('div');
+    div.className = 'board-tile' + (tile.type === 'whammy' ? ' whammy-tile' : '');
+    div.id = `tile-${i}`;
+    div.style.left = pos.left + 'px';
+    div.style.top = pos.top + 'px';
+    div.style.width = pos.width + 'px';
+    div.style.height = pos.height + 'px';
+
+    if (tile.type === 'whammy') {
+      div.innerHTML = `<div class="tile-label"><span class="whammy-icon">👾</span><br><span style="font-size:0.8rem">WHAMMY</span></div>`;
+    } else {
+      div.innerHTML = `<div class="tile-label">${tile.label}</div>`;
+    }
+
+    board.appendChild(div);
+  });
+}
+
+
+// ========== CAMERA POSITIONING ==========
+function positionCamera() {
+  const cam = document.getElementById('camera-container');
+  const board = document.getElementById('perimeter-board');
+  const bw = board.offsetWidth || window.innerWidth - 28;
+  const bh = board.offsetHeight || window.innerHeight - 28;
+
+  if (gameState.tilePositions.length === 0) return;
+
+  // Camera fills the center area between the perimeter tiles
+  const topTileBottom = gameState.tilePositions[0].top + gameState.tilePositions[0].height + 8;
+  const bottomTileTop = gameState.tilePositions[6 + 3].top - 8; // first bottom tile
+  const leftTileRight = gameState.tilePositions[0].left + gameState.tilePositions[0].width + 8;
+  const rightTileLeft = gameState.tilePositions[6].left - 8;
+
+  // Actually compute from tile positions properly
+  const topEdge = gameState.tilePositions[0].height + 20;
+  const leftEdge = gameState.tilePositions[0].width + 20;
+  const rightEdge = bw - gameState.tilePositions[0].width - 20;
+  const bottomEdge = bh - gameState.tilePositions[0].height - 20;
+
+  cam.style.left = (leftEdge + 14) + 'px';
+  cam.style.top = (topEdge + 14) + 'px';
+  cam.style.width = (rightEdge - leftEdge - 28) + 'px';
+  cam.style.height = (bottomEdge - topEdge - 28) + 'px';
+}
+
+
+// ========== SPOTLIGHT RAYS ==========
+function buildSpotlightRays() {
+  const container = document.getElementById('spotlight-rays');
+  for (let i = 0; i < 16; i++) {
+    const ray = document.createElement('div');
+    ray.className = 'spotlight-ray';
+    ray.style.transform = `rotate(${i * 22.5}deg)`;
+    ray.style.opacity = 0.3 + Math.random() * 0.4;
+    container.appendChild(ray);
+  }
+}
+
+
+// ========== CHASE LIGHTS ==========
+function buildChaseLights() {
+  const container = document.getElementById('chase-lights');
+  container.innerHTML = '';
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const spacing = 25;
+  const perimeter = 2 * (w + h);
+  const count = Math.floor(perimeter / spacing);
+
+  for (let i = 0; i < count; i++) {
+    const light = document.createElement('div');
+    light.className = 'chase-light';
+    const progress = i / count;
+    const perimPos = progress * perimeter;
+
+    let x, y;
+    if (perimPos < w) { x = perimPos; y = 2; }
+    else if (perimPos < w + h) { x = w - 8; y = perimPos - w; }
+    else if (perimPos < 2 * w + h) { x = 2 * w + h - perimPos; y = h - 8; }
+    else { x = 2; y = perimeter - perimPos; }
+
+    light.style.left = x + 'px';
+    light.style.top = y + 'px';
+    light.dataset.idx = i;
+    container.appendChild(light);
+  }
+}
+
+function startChaseLights() {
+  const lights = document.querySelectorAll('.chase-light');
+  const total = lights.length;
+  const colors = ['#ffe600', '#ff2d95', '#00d4ff', '#39ff14', '#ff6600'];
+  let offset = 0;
+
+  setInterval(() => {
+    lights.forEach((l, i) => {
+      const pos = (i + offset) % total;
+      const isOn = pos % 3 === 0;
+      l.classList.toggle('on', isOn);
+      if (isOn) {
+        const c = colors[(i + offset) % colors.length];
+        l.style.background = c;
+        l.style.boxShadow = `0 0 8px ${c}, 0 0 20px ${c}`;
+      }
+    });
+    offset++;
+  }, 80);
+}
+
+
+// ========== BOTTOM BAR ==========
+function buildBottomBar() {
+  const bar = document.getElementById('bottom-bar');
+  bar.innerHTML = '';
+  gameState.turnOrder.forEach((g, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'group-chip';
+    chip.id = `chip-${i}`;
+    chip.textContent = g;
+    bar.appendChild(chip);
+  });
+}
+
+function updateBottomBar() {
+  gameState.turnOrder.forEach((g, i) => {
+    const chip = document.getElementById(`chip-${i}`);
+    if (!chip) return;
+    chip.className = 'group-chip';
+    if (gameState.assignments.find(a => a.group === g)) chip.classList.add('done');
+    else if (i === gameState.currentTurnIdx) chip.classList.add('active');
+  });
+}
+
+
+// ========== CAMERA ==========
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
+    document.getElementById('camera-feed').srcObject = stream;
+  } catch (e) {
+    console.log('Camera not available:', e);
+    const cam = document.getElementById('camera-container');
+    cam.innerHTML = '<div class="camera-no-feed">📷 NO CAMERA DETECTED</div>';
+  }
+}
+
+
+// ========== GAME LOGIC ==========
+function updateCurrentGroup() {
+  const group = gameState.turnOrder[gameState.currentTurnIdx];
+  document.getElementById('current-group-label').textContent = `🎯 ${group}'s TURN!`;
+  document.getElementById('spacebar-hint').textContent = 'PRESS SPACEBAR TO SPIN!';
+  document.getElementById('spacebar-hint').style.display = '';
+  updateBottomBar();
+}
+
+function handleKeyPress(e) {
+  if (e.code !== 'Space') return;
+  e.preventDefault();
+
+  switch (gameState.phase) {
+    case 'idle': startSpin(); break;
+    case 'spinning': stopSpin(); break;
+    case 'result': dismissResult(); break;
+    case 'whammy': dismissWhammy(); break;
+  }
+}
+
+function isTileDead(idx) {
+  const tile = gameState.boardTiles[idx];
+  if (tile.type === 'whammy' && gameState.usedWhammyTiles.has(idx)) return true;
+  if (tile.type === 'topic' && gameState.usedTopicIndices.has(tile.topicIdx)) return true;
+  return false;
+}
+
+function startSpin() {
+  gameState.phase = 'spinning';
+  document.getElementById('spacebar-hint').textContent = '🛑 PRESS SPACEBAR TO STOP! 🛑';
+  document.getElementById('spin-glow').classList.add('active');
+
+  let idx = Math.floor(Math.random() * gameState.boardTiles.length);
+
+  // Fast spin with acceleration
+  function tick() {
+    if (gameState.phase !== 'spinning') return;
+
+    document.querySelectorAll('.board-tile').forEach(t => t.classList.remove('highlighted'));
+
+    let attempts = 0;
+    do {
+      idx = (idx + 1) % gameState.boardTiles.length;
+      attempts++;
+    } while (isTileDead(idx) && attempts < gameState.boardTiles.length);
+
+    document.getElementById(`tile-${idx}`).classList.add('highlighted');
+    gameState.highlightIdx = idx;
+    AudioEngine.tickSound();
+
+    // Random strobe
+    if (Math.random() > 0.75) {
+      const strobe = document.getElementById('strobe');
+      strobe.style.background = ['white', '#ffe600', '#00d4ff', '#39ff14'][Math.floor(Math.random() * 4)];
+      strobe.classList.add('flash');
+      setTimeout(() => strobe.classList.remove('flash'), 40);
+    }
+
+    gameState.spinInterval = setTimeout(tick, 55 + Math.random() * 20);
+  }
+
+  tick();
+  AudioEngine.spinMusic();
+}
+
+function stopSpin() {
+  gameState.phase = 'resolving';
+  clearTimeout(gameState.spinInterval);
+  document.getElementById('spacebar-hint').style.display = 'none';
+  document.getElementById('spin-glow').classList.remove('active');
+
+  // Dramatic slow-down
+  let slowdowns = 0;
+  const maxSlowdowns = 10 + Math.floor(Math.random() * 6);
+  let currentSpeed = 80;
+  let idx = gameState.highlightIdx;
+
+  AudioEngine.drumRoll();
+
+  function slowTick() {
+    document.querySelectorAll('.board-tile').forEach(t => t.classList.remove('highlighted'));
+
+    let attempts = 0;
+    do {
+      idx = (idx + 1) % gameState.boardTiles.length;
+      attempts++;
+    } while (isTileDead(idx) && attempts < gameState.boardTiles.length);
+
+    const el = document.getElementById(`tile-${idx}`);
+    el.classList.add('highlighted');
+    gameState.highlightIdx = idx;
+    AudioEngine.tickSound();
+
+    slowdowns++;
+    if (slowdowns >= maxSlowdowns) {
+      // Final — big pause then resolve
+      setTimeout(() => resolveTile(idx), 600);
+      return;
+    }
+
+    currentSpeed += 30 + slowdowns * 20;
+    setTimeout(slowTick, currentSpeed);
+  }
+
+  setTimeout(slowTick, 150);
+}
+
+function resolveTile(idx) {
+  const tile = gameState.boardTiles[idx];
+  if (tile.type === 'whammy') {
+    triggerWhammy();
+  } else {
+    let topicIdx = tile.topicIdx;
+    if (gameState.usedTopicIndices.has(topicIdx)) {
+      for (let i = 0; i < gameState.topics.length; i++) {
+        if (!gameState.usedTopicIndices.has(i)) { topicIdx = i; break; }
+      }
+    }
+    triggerReveal(topicIdx);
+  }
+}
+
+function triggerWhammy() {
+  gameState.phase = 'whammy';
+  AudioEngine.whammySound();
+
+  // Mark this whammy tile as used so no one can land on it again
+  gameState.usedWhammyTiles.add(gameState.highlightIdx);
+  const whammyTileEl = document.getElementById(`tile-${gameState.highlightIdx}`);
+  if (whammyTileEl) whammyTileEl.classList.add('used');
+
+  const group = gameState.turnOrder[gameState.currentTurnIdx];
+  document.getElementById('whammy-subtext').textContent = `${group} goes to the BACK OF THE LINE!`;
+  document.getElementById('whammy-overlay').classList.add('active');
+
+  // Screen shake
+  document.body.classList.add('screen-shake');
+  setTimeout(() => document.body.classList.remove('screen-shake'), 3000);
+
+  // Mega strobe — red flashing
+  let flashes = 0;
+  const flashInterval = setInterval(() => {
+    const strobe = document.getElementById('strobe');
+    strobe.style.background = flashes % 2 === 0 ? '#ff0040' : '#ff2d95';
+    strobe.classList.add('flash');
+    setTimeout(() => strobe.classList.remove('flash'), 60);
+    flashes++;
+    if (flashes > 20) clearInterval(flashInterval);
+  }, 100);
+}
+
+function triggerReveal(topicIdx) {
+  gameState.phase = 'result';
+  const group = gameState.turnOrder[gameState.currentTurnIdx];
+  const topic = gameState.topics[topicIdx];
+
+  gameState.usedTopicIndices.add(topicIdx);
+  gameState.assignments.push({ group, topic });
+
+  AudioEngine.revealSound();
+
+  document.getElementById('result-group-name').textContent = group;
+  document.getElementById('result-topic-name').textContent = topic;
+  document.getElementById('result-overlay').classList.add('active');
+
+  launchConfetti();
+  updateBoardVisuals();
+
+  // Golden strobe
+  let flashes = 0;
+  const flashInterval = setInterval(() => {
+    const strobe = document.getElementById('strobe');
+    strobe.style.background = '#ffe600';
+    strobe.classList.add('flash');
+    setTimeout(() => strobe.classList.remove('flash'), 50);
+    flashes++;
+    if (flashes > 5) clearInterval(flashInterval);
+  }, 150);
+}
+
+function updateBoardVisuals() {
+  gameState.boardTiles.forEach((tile, i) => {
+    const el = document.getElementById(`tile-${i}`);
+    if (el && tile.type === 'topic' && gameState.usedTopicIndices.has(tile.topicIdx)) {
+      el.classList.add('used');
+    }
+  });
+}
+
+function dismissResult() {
+  document.getElementById('result-overlay').classList.remove('active');
+  advanceTurn();
+}
+
+function dismissWhammy() {
+  document.getElementById('whammy-overlay').classList.remove('active');
+  document.body.classList.remove('screen-shake');
+
+  const group = gameState.turnOrder.splice(gameState.currentTurnIdx, 1)[0];
+  gameState.turnOrder.push(group);
+  buildBottomBar();
+
+  if (gameState.currentTurnIdx >= gameState.turnOrder.length) gameState.currentTurnIdx = 0;
+  skipAssignedGroups();
+
+  if (checkGameOver()) return;
+  gameState.phase = 'idle';
+  updateCurrentGroup();
+}
+
+function advanceTurn() {
+  gameState.currentTurnIdx++;
+  skipAssignedGroups();
+  if (checkGameOver()) return;
+  gameState.phase = 'idle';
+  updateCurrentGroup();
+}
+
+function skipAssignedGroups() {
+  const assigned = new Set(gameState.assignments.map(a => a.group));
+  let guard = 0;
+  while (gameState.currentTurnIdx < gameState.turnOrder.length && assigned.has(gameState.turnOrder[gameState.currentTurnIdx]) && guard < 100) {
+    gameState.currentTurnIdx++;
+    guard++;
+  }
+}
+
+function checkGameOver() {
+  const assigned = new Set(gameState.assignments.map(a => a.group));
+  if (gameState.groups.every(g => assigned.has(g)) || gameState.currentTurnIdx >= gameState.turnOrder.length) {
+    gameState.phase = 'gameover';
+    showGameOver();
+    return true;
+  }
+  return false;
+}
+
+function showGameOver() {
+  AudioEngine.fanfareSound();
+
+  const list = document.getElementById('assignments-list');
+  list.innerHTML = '';
+  gameState.assignments.forEach(a => {
+    const div = document.createElement('div');
+    div.className = 'assignment-item';
+    div.innerHTML = `<span class="a-group">${a.group}</span><span class="a-arrow">➜</span><span class="a-topic">${a.topic}</span>`;
+    list.appendChild(div);
+  });
+
+  document.getElementById('gameover-overlay').classList.add('active');
+  launchConfetti();
+  setTimeout(() => launchConfetti(), 1500);
+}
+
+
+// ========== CONFETTI ==========
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['#ffe600', '#ff2d95', '#00d4ff', '#39ff14', '#ff6600', '#b829ff', '#ff0040', '#ffd700'];
+  const particles = [];
+
+  for (let i = 0; i < 250; i++) {
+    particles.push({
+      x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+      y: canvas.height / 2,
+      w: 5 + Math.random() * 10,
+      h: 3 + Math.random() * 7,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 15,
+      vy: -5 - Math.random() * 10,
+      rotation: Math.random() * 360,
+      rotationSpeed: (Math.random() - 0.5) * 15,
+      opacity: 1,
+      gravity: 0.12 + Math.random() * 0.08,
+    });
+  }
+
+  let frame = 0;
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let alive = false;
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.vx *= 0.99;
+      p.rotation += p.rotationSpeed;
+
+      if (frame > 80) p.opacity -= 0.008;
+      if (p.opacity <= 0) return;
+      alive = true;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rotation * Math.PI) / 180);
+      ctx.globalAlpha = Math.max(0, p.opacity);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+
+    frame++;
+    if (frame < 300 && alive) requestAnimationFrame(animate);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  animate();
+}
+
+
+// ========== WINDOW RESIZE ==========
+window.addEventListener('resize', () => {
+  if (document.getElementById('game-screen').style.display === 'block') {
+    buildPerimeterBoard();
+    positionCamera();
+    buildChaseLights();
+    startChaseLights();
+  }
+});
+</script>
+</body>
+</html>
